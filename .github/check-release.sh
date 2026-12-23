@@ -1,21 +1,27 @@
 #!/usr/bin/env bash
+# Emit one machine-readable decision. Never push or execute upstream code.
 set -euo pipefail
-tag=$(gh api repos/omacom/omarchy/releases/latest --jq .tag_name)
-[[ $tag =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo 'Unexpected release tag'; exit 1; }
+repo=0dot77/omarchy-steamdeck
 current=$(cat upstream-version.txt)
-echo "Tracked $current, upstream $tag"
-[[ $current != "$tag" ]] || exit 0
+tag=$(gh api repos/omacom/omarchy/releases/latest --jq 'select(.draft == false and .prerelease == false) | .tag_name')
+for version in "$current" "$tag"; do
+    [[ $version =~ ^v(0|[1-9][0-9]{0,7})\.(0|[1-9][0-9]{0,7})\.(0|[1-9][0-9]{0,7})$ ]] || {
+        echo 'Unexpected release tag' >&2
+        exit 1
+    }
+done
+if [[ $current == "$tag" ]]; then echo "current $tag"; exit 0; fi
+IFS=. read -r a b c <<< "${current#v}"
+IFS=. read -r x y z <<< "${tag#v}"
+if ! (( x>a || (x==a && (y>b || (y==b && z>c))) )); then
+    echo 'Refusing downgrade' >&2
+    exit 1
+fi
 branch="upstream/$tag"
-existing=$(gh pr list --state all --head "$branch" --json number --jq 'length')
-[[ $existing == 0 ]] || exit 0
-git switch -c "$branch"
-printf '%s\n' "$tag" > upstream-version.txt
-git add upstream-version.txt
-git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit \
-  -m "Track Omarchy $tag for Steam Deck compatibility review" \
-  -m $'Tested: Bash fixture checks\nNot-tested: Steam Deck LCD hardware'
-git push origin "$branch"
-gh pr create --base main --head "$branch" --title "Review Omarchy $tag on Steam Deck LCD" \
-  --body "https://github.com/omacom/omarchy/releases/tag/$tag
-
-Tracking only. Review boot with and without a dock, disk unlock, display, touch, controls, Wi-Fi, sound and suspend before claiming compatibility."
+count=$(gh api "repos/$repo/pulls?base=main&state=all&head=0dot77:$branch" --jq 'length')
+[[ $count =~ ^[0-9]+$ ]] || exit 1
+if [[ $count == 0 ]]; then
+    echo "review $current $tag $branch"
+else
+    echo "handled $tag"
+fi

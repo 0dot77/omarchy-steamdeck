@@ -1,14 +1,14 @@
-name: Track Omarchy releases
+name: Check Omarchy compatibility
 on:
   schedule:
     - cron: '27 0 * * *'
   workflow_dispatch:
+  pull_request:
+    branches: [main]
 
 permissions:
-  contents: write
-  pull-requests: write
-
-concurrency: omarchy-release-check
+  contents: read
+  pull-requests: read
 
 jobs:
   check:
@@ -16,9 +16,13 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - run: bash tests/check.sh
       - run: bash tests/release.sh
-      - name: Propose upstream version
+      - name: Check latest stable release
+        if: github.event_name != 'pull_request'
         env:
           GH_TOKEN: ${{ github.token }}
-        run: bash .github/check-release.sh
+        run: bash .github/check-release.sh | tee -a "$GITHUB_STEP_SUMMARY"
+        shell: bash

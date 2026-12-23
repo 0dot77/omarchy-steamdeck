@@ -16,7 +16,15 @@ bash preflight.sh
 
 ## Omarchy 릴리스 추적
 
-[추적 버전](upstream-version.txt)은 호환성을 보증하지 않습니다. [GitHub Actions](https://github.com/0dot77/omarchy-steamdeck/actions/workflows/upstream.yml)에서 매일 한국 시간 오전 9시 27분에 [공식 최신 릴리스](https://github.com/omacom/omarchy/releases/latest)를 조회하도록 예약했습니다. 새 버전이면 버전 파일을 갱신하는 PR을 제안합니다. 자동 병합과 기기 업데이트는 하지 않습니다.
+[GitHub Actions](https://github.com/0dot77/omarchy-steamdeck/actions/workflows/upstream.yml)는 매일 09:27 KST에 [안정 릴리스](https://github.com/omacom/omarchy/releases/latest)를 조회하고 PR마다 모의 테스트를 실행합니다. 쓰기 권한은 사용하지 않습니다.
+
+관리자의 T3 Code 예약 작업은 매일 09:45 KST에 독립적으로 최신 버전을 확인합니다. 실행 환경과 GitHub 인증이 필요하며, 저장소를 복제해도 예약 작업은 복제되지 않습니다.
+
+1. `bash .github/check-release.sh`가 [추적 버전](upstream-version.txt)과 최신 버전을 비교합니다. 이미 같은 브랜치로 열린 PR이나 닫힌 PR이 있으면 건너뜁니다.
+2. 새 버전이면 `bash .github/compare-release.sh OLD_TAG NEW_TAG NEW_BARE_DIR`로 두 태그의 파일 목록을 비교합니다. AI가 관련 코드와 릴리스 노트를 검토하고 필요한 호환성 수정과 회귀 테스트를 작성합니다.
+3. 검증을 통과하면 버전별 검토 기록과 함께 초안 PR을 올립니다. 수정 근거가 없으면 검토 기록과 버전만 제안합니다. 테스트 실패나 접근 오류는 자동 병합 없이 보고합니다.
+
+추적 버전은 실기기 호환 인증이 아닙니다. 자동화는 Steam Deck에 접속하거나 설치하지 않습니다.
 
 ## 기여
 
